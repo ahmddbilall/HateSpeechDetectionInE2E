@@ -3,7 +3,7 @@
 1. UI is cloned from :https://github.com/swkhan-dev/ChatApp_FlutterFirebase
    Thanks to him for sharing the code.
 
-2. For Hate Speech detection, `mobile bert` is used.
+2. For Hate Speech detection, `multilingual bert` is used.
 
    - we first fined tuned the model on Roman Urdu using the dataset[https://www.kaggle.com/datasets/drkhurramshahzad/hate-speech-roman-urdu] from kaggle.
    - Quantized the model to int8 to reduce the size
