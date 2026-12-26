@@ -3,13 +3,29 @@
 1. UI is cloned from :https://github.com/swkhan-dev/ChatApp_FlutterFirebase
    Thanks to him for sharing the code.
 
-2. For Hate Speech detection, `multilingual bert` is used.
+2. For hate speech detection, multilingual BERT (`bert-base-multilingual-uncased`) is used.
 
-   - we first fined tuned the model on Roman Urdu using the dataset[https://www.kaggle.com/datasets/drkhurramshahzad/hate-speech-roman-urdu] from kaggle.
-   - Quantized the model to int8 to reduce the size
-   - Encrypt the model to pretect it/making difficult to reverse engineer before sending it to client machine
-   - Actual model = 95.2 MB after fine tunning --- After quantization = 25.6 MB --- and after encryption = 34.1 MB --- Aditional 922KB ~ 1 MB for tokenizer
+   - We fine-tuned the model on Roman Urdu using [this Kaggle dataset](https://www.kaggle.com/datasets/drkhurramshahzad/hate-speech-roman-urdu).
+   - We quantized the model to INT8 to reduce its size.
+   - We also built AES encryption for the model file, to make it harder to reverse engineer. The current version loads the plain model from `assets/model.tflite`.
+   - Model size, calculated from [`assets/tokenizer/config.json`](assets/tokenizer/config.json) (167.4 million parameters):
 
-3. tokenization consideration
-   considering implementing a proper WordPiece tokenizer to match the AutoTokenizer used in your fine-tuning code for the google/mobilebert-uncased model. The threee options for this are: (1) writing a native plugin in C++ using SentencePiece for WordPiece tokenization, or (2) implementing a WordPiece tokenizer in Dart. (3) using the Python AutoTokenizer (from Hugging Face’s transformers library) via embedded Python approach - pros and cons of each technique are bellow
-   - we went with dart
+     | Weights | Bytes per parameter | Size |
+     | --- | --- | --- |
+     | Fine-tuned, 32-bit float | 4 | about 669 MB |
+     | Quantized, INT8 | 1 | about 167 MB (75% smaller) |
+
+     These are calculated weight sizes, not measured file sizes. The model file is not in this repository, and an exported `.tflite` file can differ a little.
+   - The tokenizer vocabulary (105,879 entries) adds about 0.9 MB.
+
+3. Tokenization
+
+   The phone has to split text exactly as the Hugging Face tokenizer did during fine-tuning. We considered three options:
+
+   1. a native C++ plugin
+   2. a WordPiece tokenizer written in Dart
+   3. the Python tokenizer, run through embedded Python
+
+   We went with Dart. The code is in [`lib/utils/tokenizer.dart`](lib/utils/tokenizer.dart).
+
+   Our first version used MobileBERT, so some names in the code still say `MobileBert`. The vocabulary and configuration are those of multilingual BERT.
